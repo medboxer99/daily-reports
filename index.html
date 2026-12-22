@@ -31,7 +31,7 @@ header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius
 #view{display:none;position:fixed;inset:0;flex-direction:column;background:#fff}
 #view header{position:static}
 #vt{font-size:14px}#cap{display:none;white-space:pre-wrap;font-size:12px;background:#fffbe6;border-bottom:1px solid #eee;padding:8px 14px;max-height:35vh;overflow:auto}
-#frame{flex:1;border:0;width:100%}
+#fw{flex:1;position:relative;overflow:hidden}#frame{position:absolute;left:0;top:0;border:0;width:100%;height:100%;transform-origin:0 0}
 #busy{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:rgba(0,0,0,.75);color:#fff;padding:12px 18px;border-radius:8px;display:none;z-index:9}
 </style>
 </head>
@@ -53,10 +53,10 @@ header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius
 </div>
 <div id="view">
   <header><button onclick="location.hash=''">← 목록</button><span id="vt"></span><span class="sp"></span>
-    <button id="prev">◀ 이전</button><button id="next">다음 ▶</button><button onclick="toggleCap()">메시지</button>
+    <button id="prev">◀ 이전</button><button id="next">다음 ▶</button><button onclick="toggleCap()">메시지</button><button id="fit" onclick="toggleFit()"></button>
     <button id="newtab">새 창</button></header>
   <div id="cap"></div>
-  <iframe id="frame" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"></iframe>
+  <div id="fw"><iframe id="frame" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"></iframe></div>
 </div>
 <div id="busy">여는 중…</div>
 <script>
@@ -96,7 +96,7 @@ function render(){const bots=[...new Set(LIST.flatMap(d=>d.items.map(i=>i.b)))].
 let curUrl=null;
 async function open_(f){const all=LIST.flatMap(d=>d.items),k=all.findIndex(i=>i.f===f),it=all[k];
   if(!it){location.hash='';return;}
-  show('view');$('vt').textContent=`${it.f.slice(2,12).replace(/\//g,'-')} · ${label(it.b)} ${it.t.slice(0,2)}:${it.t.slice(2)}`;
+  show('view');fit();$('vt').textContent=`${it.f.slice(2,12).replace(/\//g,'-')} · ${label(it.b)} ${it.t.slice(0,2)}:${it.t.slice(2)}`;
   // 같은 봇의 앞뒤 날짜(목록은 최신순)
   const same=all.filter(i=>i.b===it.b),j=same.indexOf(it);
   $('prev').disabled=j>=same.length-1;$('next').disabled=j<=0;
@@ -108,7 +108,15 @@ async function open_(f){const all=LIST.flatMap(d=>d.items),k=all.findIndex(i=>i.
     $('frame').src=curUrl;$('newtab').onclick=()=>window.open(curUrl,'_blank');}
   catch(x){$('frame').src='about:blank';alert('열지 못했습니다: '+x.message);}
   finally{$('busy').style.display='none';}}
-function toggleCap(){const c=$('cap');c.style.display=c.style.display==='block'?'none':'block';}
+// 좁은 화면(휴대폰): 리포트가 PC 용이라 기본은 PC 폭(1000px)으로 그려 화면에 맞게 줄인다(텔레그램에서 열 때처럼). 버튼으로 바꿈.
+const PCW=1000;let PC=localStorage.getItem('fit')!=='mobile';
+function fit(){const fr=$('frame'),w=$('fw').clientWidth,h=$('fw').clientHeight,small=w<PCW;
+  $('fit').style.display=small?'':'none';$('fit').textContent=PC?'모바일 화면':'PC 화면';
+  if(small&&PC){const k=w/PCW;fr.style.width=PCW+'px';fr.style.height=(h/k)+'px';fr.style.transform=`scale(${k})`;}
+  else{fr.style.width='100%';fr.style.height='100%';fr.style.transform='';}}
+function toggleFit(){PC=!PC;localStorage.setItem('fit',PC?'pc':'mobile');fit();}
+window.addEventListener('resize',()=>{if($('view').style.display==='flex')fit();});
+function toggleCap(){const c=$('cap');c.style.display=c.style.display==='block'?'none':'block';fit();}
 async function route(){if(!KEY)return;const h=decodeURIComponent(location.hash.slice(1));
   if(h.startsWith('r/'))open_(h);else{show('home');$('frame').src='about:blank';}}
 window.addEventListener('hashchange',route);
