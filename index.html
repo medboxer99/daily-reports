@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>데일리 리포트</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;color:#222;background:#f5f6f8}
+button{font:inherit;cursor:pointer}
+#login{max-width:360px;margin:18vh auto 0;background:#fff;border-radius:10px;padding:28px 24px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+#login h1{font-size:20px;margin:0 0 6px}#login p{color:#777;font-size:13px;margin:0 0 16px}
+#login input[type=password]{width:100%;padding:10px 12px;font-size:16px;border:1px solid #ccc;border-radius:6px}
+#login label{display:block;margin:10px 0 14px;font-size:13px;color:#555}
+#login button{width:100%;padding:10px;border:0;border-radius:6px;background:#2b3a55;color:#fff;font-size:15px}
+#err{color:#d93025;font-size:13px;min-height:18px;margin-top:8px}
+header{position:sticky;top:0;z-index:2;background:#2b3a55;color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:17px;margin:0 8px 0 0}header .sp{flex:1}
+header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:5px;padding:5px 10px;font-size:13px}
+#chips{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px 0}
+#chips button{border:1px solid #ccd;background:#fff;border-radius:14px;padding:3px 11px;font-size:13px}
+#chips button.on{background:#2b3a55;color:#fff;border-color:#2b3a55}
+#list{padding:8px 14px 40px;max-width:1100px}
+.day{background:#fff;border-radius:8px;margin:8px 0;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.day .d{font-weight:bold;font-size:15px;margin-bottom:7px}.day .d small{color:#888;font-weight:normal;margin-left:6px}
+.day .rs{display:flex;gap:6px;flex-wrap:wrap}
+.r{border:0;border-radius:6px;padding:6px 10px;font-size:13px;color:#222;text-align:left}
+.r small{color:#555;margin-left:4px}
+.month{font-size:13px;color:#888;margin:18px 2px 0}
+#view{display:none;position:fixed;inset:0;flex-direction:column;background:#fff}
+#view header{position:static}
+#vt{font-size:14px}#cap{display:none;white-space:pre-wrap;font-size:12px;background:#fffbe6;border-bottom:1px solid #eee;padding:8px 14px;max-height:35vh;overflow:auto}
+#frame{flex:1;border:0;width:100%}
+#busy{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:rgba(0,0,0,.75);color:#fff;padding:12px 18px;border-radius:8px;display:none;z-index:9}
+</style>
+</head>
+<body>
+<div id="login" style="display:none">
+  <h1>데일리 리포트</h1>
+  <p>텔레그램으로 받은 리포트를 날짜별로 봅니다.</p>
+  <form onsubmit="login(event)">
+    <input type="password" id="pw" placeholder="비밀번호" autocomplete="current-password" autofocus>
+    <label><input type="checkbox" id="keep" checked> 이 기기에서 기억하기</label>
+    <button>열기</button>
+    <div id="err"></div>
+  </form>
+</div>
+<div id="home" style="display:none">
+  <header><h1>데일리 리포트</h1><span class="sp"></span><button onclick="logout()">잠그기</button></header>
+  <div id="chips"></div>
+  <div id="list"></div>
+</div>
+<div id="view">
+  <header><button onclick="location.hash=''">← 목록</button><span id="vt"></span><span class="sp"></span>
+    <button id="prev">◀ 이전</button><button id="next">다음 ▶</button><button onclick="toggleCap()">메시지</button>
+    <button id="newtab">새 창</button></header>
+  <div id="cap"></div>
+  <iframe id="frame" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"></iframe>
+</div>
+<div id="busy">여는 중…</div>
+<script>
+// 봇 이름 — tools/site_publish.py 를 부르는 쪽의 bot 값과 맞출 것
+const BOTS={'summary-am':['시장종합 오전','#e3ecff'],'summary-pm':['시장종합 저녁','#d6e4ff'],addl:['추가상장','#ffe9d6'],
+  us:['미국 데일리','#e2f5e9'],quant:['퀀트 Daily','#f1e6ff'],mdaily:['마켓데일리','#fff4c2'],semi:['반도체','#e0f4f7'],
+  trade:['수출입 동향','#f9e1e8'],fg:['공포탐욕','#eceff3']};
+const label=b=>(BOTS[b]||[b])[0],color=b=>(BOTS[b]||[0,'#eceff3'])[1];
+let KEY=null,SITE=null,LIST=[],FILTER='';
+const $=id=>document.getElementById(id);
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function derive(pw){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+  return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:unb64(SITE.salt),iterations:SITE.iter},base,256);}
+async function importKey(raw){return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);}
+async function decrypt(buf){const u=new Uint8Array(buf);
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},KEY,u.slice(12));
+  return new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}
+async function fetchBin(p){const r=await fetch(p,{cache:'force-cache'});if(!r.ok)throw new Error(p+' '+r.status);return r.arrayBuffer();}
+async function login(e){e.preventDefault();$('err').textContent='확인 중…';
+  try{const raw=await derive($('pw').value);KEY=await importKey(raw);await decrypt(await fetchBin('check.bin'));
+    (($('keep').checked)?localStorage:sessionStorage).setItem('rk',b64(raw));$('pw').value='';start();}
+  catch(x){KEY=null;$('err').textContent='비밀번호가 맞지 않습니다.';}}
+function logout(){localStorage.removeItem('rk');sessionStorage.removeItem('rk');KEY=null;location.hash='';show('login');}
+function show(w){$('login').style.display=w==='login'?'':'none';$('home').style.display=w==='home'?'':'none';
+  $('view').style.display=w==='view'?'flex':'none';}
+const WD='일월화수목금토';
+function render(){const bots=[...new Set(LIST.flatMap(d=>d.items.map(i=>i.b)))].sort((a,b)=>Object.keys(BOTS).indexOf(a)-Object.keys(BOTS).indexOf(b));
+  $('chips').innerHTML=['',...bots].map(b=>`<button class="${b===FILTER?'on':''}" data-b="${b}">${b?label(b):'전체'}</button>`).join('');
+  $('chips').querySelectorAll('button').forEach(x=>x.onclick=()=>{FILTER=x.dataset.b;render();});
+  let h='',mon='';
+  for(const d of LIST){const its=d.items.filter(i=>!FILTER||i.b===FILTER);if(!its.length)continue;
+    const m=d.d.slice(0,7);if(m!==mon){mon=m;h+=`<div class="month">${m.replace('-','년 ')}월</div>`;}
+    const wd=WD[new Date(d.d+'T00:00:00').getDay()];
+    h+=`<div class="day"><div class="d">${d.d.slice(5).replace('-','/')}<small>${wd}요일</small></div><div class="rs">`+
+      its.map(i=>`<button class="r" style="background:${color(i.b)}" onclick="location.hash='${i.f}'">${label(i.b)}<small>${i.t.slice(0,2)}:${i.t.slice(2)}</small></button>`).join('')+'</div></div>';}
+  $('list').innerHTML=h||'<p style="color:#888">아직 올라온 리포트가 없습니다.</p>';}
+let curUrl=null;
+async function open_(f){const all=LIST.flatMap(d=>d.items),k=all.findIndex(i=>i.f===f),it=all[k];
+  if(!it){location.hash='';return;}
+  show('view');$('vt').textContent=`${it.f.slice(2,12).replace(/\//g,'-')} · ${label(it.b)} ${it.t.slice(0,2)}:${it.t.slice(2)}`;
+  // 같은 봇의 앞뒤 날짜(목록은 최신순)
+  const same=all.filter(i=>i.b===it.b),j=same.indexOf(it);
+  $('prev').disabled=j>=same.length-1;$('next').disabled=j<=0;
+  $('prev').onclick=()=>{location.hash=same[j+1].f};$('next').onclick=()=>{location.hash=same[j-1].f};
+  $('busy').style.display='block';$('cap').style.display='none';$('cap').textContent='';
+  try{const [html,cap]=await Promise.all([fetchBin(f+'.bin').then(decrypt),fetchBin(f+'.cap').then(decrypt).catch(()=>'')]);
+    $('cap').textContent=cap||'(메시지 없음)';
+    if(curUrl)URL.revokeObjectURL(curUrl);curUrl=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+    $('frame').src=curUrl;$('newtab').onclick=()=>window.open(curUrl,'_blank');}
+  catch(x){$('frame').src='about:blank';alert('열지 못했습니다: '+x.message);}
+  finally{$('busy').style.display='none';}}
+function toggleCap(){const c=$('cap');c.style.display=c.style.display==='block'?'none':'block';}
+async function route(){if(!KEY)return;const h=decodeURIComponent(location.hash.slice(1));
+  if(h.startsWith('r/'))open_(h);else{show('home');$('frame').src='about:blank';}}
+window.addEventListener('hashchange',route);
+async function start(){const r=await fetch('list.json',{cache:'no-store'});LIST=r.ok?await r.json():[];render();route();}
+(async()=>{SITE=await (await fetch('site.json',{cache:'no-store'})).json();
+  const s=localStorage.getItem('rk')||sessionStorage.getItem('rk');
+  if(s){try{KEY=await importKey(unb64(s));await decrypt(await fetchBin('check.bin'));return start();}catch(x){KEY=null;}}
+  show('login');})();
+</script>
+</body>
+</html>
