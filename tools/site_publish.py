@@ -76,7 +76,7 @@ def _remote(tmp: str) -> tuple[str, dict]:
 def _publish(path: str, bot: str, caption: str, when: datetime | None) -> str:
     pw = os.environ.get("SITE_PASSWORD", "").strip()
     if not pw:
-        return "SITE_PASSWORD 없음 — 건너뜀"
+        return "SITE_PASSWORD 없음 - 건너뜀"
     when = (when or datetime.now(KST)).astimezone(KST)
     with open(path, "rb") as f:
         body = encrypt(gzip.compress(f.read(), 6), pw)
@@ -115,12 +115,22 @@ def _publish(path: str, bot: str, caption: str, when: datetime | None) -> str:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _say(log, msg: str) -> None:
+    try:                                                  # 로그 출력이 실패해도(콘솔 인코딩 등) 봇에 오류를 넘기지 않는다
+        log(msg)
+    except Exception:                                     # noqa: BLE001
+        try:
+            log(msg.encode("ascii", "replace").decode())
+        except Exception:                                 # noqa: BLE001
+            pass
+
+
 def publish(path: str, bot: str, caption: str = "", when: datetime | None = None, log=print) -> bool:
     try:
-        log(_publish(path, bot, caption, when))
+        _say(log, _publish(path, bot, caption, when))
         return True
     except Exception as exc:                              # noqa: BLE001
-        log(f"사이트 올리기 실패(텔레그램은 그대로): {str(exc)[:300]}")
+        _say(log, f"사이트 올리기 실패(텔레그램은 그대로): {str(exc)[:300]}")
         return False
 
 
