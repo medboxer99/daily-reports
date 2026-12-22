@@ -6,67 +6,125 @@
 <meta name="robots" content="noindex,nofollow">
 <title>데일리 리포트</title>
 <style>
+/* 네이버 블로그 형식(2026-12-22 사용자 요청): 상단 타이틀 · 왼쪽 프로필/카테고리/달력/최근 글 · 오른쪽 글 목록 + 본문 */
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;color:#222;background:#f5f6f8}
+html,body{margin:0;font-family:'Nanum Gothic','Malgun Gothic','Apple SD Gothic Neo',sans-serif;color:#333;background:#f1f3f5;font-size:13px}
+a{color:inherit;text-decoration:none;cursor:pointer}
 button{font:inherit;cursor:pointer}
-#login{max-width:360px;margin:18vh auto 0;background:#fff;border-radius:10px;padding:28px 24px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
-#login h1{font-size:20px;margin:0 0 6px}#login p{color:#777;font-size:13px;margin:0 0 16px}
-#login input[type=password]{width:100%;padding:10px 12px;font-size:16px;border:1px solid #ccc;border-radius:6px}
-#login label{display:block;margin:10px 0 14px;font-size:13px;color:#555}
-#login button{width:100%;padding:10px;border:0;border-radius:6px;background:#2b3a55;color:#fff;font-size:15px}
-#err{color:#d93025;font-size:13px;min-height:18px;margin-top:8px}
-header{position:sticky;top:0;z-index:2;background:#2b3a55;color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-header h1{font-size:17px;margin:0 8px 0 0}header .sp{flex:1}
-header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:5px;padding:5px 10px;font-size:13px}
-#chips{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px 0}
-#chips button{border:1px solid #ccd;background:#fff;border-radius:14px;padding:3px 11px;font-size:13px}
-#chips button.on{background:#2b3a55;color:#fff;border-color:#2b3a55}
-#list{padding:8px 14px 40px;max-width:1100px}
-.day{background:#fff;border-radius:8px;margin:8px 0;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
-.day .d{font-weight:bold;font-size:15px;margin-bottom:7px}.day .d small{color:#888;font-weight:normal;margin-left:6px}
-.day .rs{display:flex;gap:6px;flex-wrap:wrap}
-.r{border:0;border-radius:6px;padding:6px 10px;font-size:13px;color:#222;text-align:left}
-.r small{color:#555;margin-left:4px}
-.month{font-size:13px;color:#888;margin:18px 2px 0}
-#view{display:none;position:fixed;inset:0;flex-direction:column;background:#fff}
-#view header{position:static}
-#vt{font-size:14px}#cap{display:none;white-space:pre-wrap;font-size:12px;background:#fffbe6;border-bottom:1px solid #eee;padding:8px 14px;max-height:35vh;overflow:auto}
-#fw{flex:1;position:relative;overflow:hidden}#frame{position:absolute;left:0;top:0;border:0;width:100%;height:100%;transform-origin:0 0}
-#busy{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:rgba(0,0,0,.75);color:#fff;padding:12px 18px;border-radius:8px;display:none;z-index:9}
+:root{--g:#03c75a;--gd:#02a74b;--line:#e5e5e5}
+#login{max-width:360px;margin:16vh auto 0;background:#fff;border:1px solid var(--line);padding:30px 26px;text-align:center}
+#login .logo{color:var(--g);font-weight:800;font-size:26px;letter-spacing:-1px}
+#login p{color:#888;margin:6px 0 20px}
+#login input[type=password]{width:100%;padding:11px 12px;font-size:16px;border:1px solid #ccc}
+#login label{display:block;margin:10px 0 14px;color:#666;text-align:left}
+#login button{width:100%;padding:11px;border:0;background:var(--g);color:#fff;font-size:15px;font-weight:bold}
+#err{color:#e5383b;min-height:18px;margin-top:8px}
+.gnb{background:#fff;border-bottom:1px solid var(--line);height:44px;display:flex;align-items:center;padding:0 16px;gap:10px}
+.gnb .logo{color:var(--g);font-weight:800;font-size:18px;letter-spacing:-1px}
+.gnb .sp{flex:1}.gnb button{border:1px solid var(--line);background:#fff;padding:4px 10px;color:#555}
+#menuBtn{display:none}
+.cover{height:150px;background:linear-gradient(120deg,#1c2b4a 0%,#2f4f7a 55%,#3a7d6b 100%);color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:0 0 22px;position:relative;overflow:hidden}
+.cover:after{content:'';position:absolute;right:-40px;top:-60px;width:320px;height:320px;border-radius:50%;background:rgba(255,255,255,.06)}
+.cover .in{width:1080px;max-width:100%;margin:0 auto;padding:0 16px}
+.cover h1{margin:0;font-size:30px;letter-spacing:-1px}.cover p{margin:6px 0 0;opacity:.85}
+.wrap{width:1080px;max-width:100%;margin:0 auto;display:flex;gap:16px;padding:16px}
+aside{width:220px;flex:none}
+main{flex:1;min-width:0}
+.box{background:#fff;border:1px solid var(--line);margin-bottom:12px}
+.box h3{margin:0;padding:11px 14px;font-size:13px;border-bottom:1px solid var(--line);color:#222}
+.prof{padding:18px 14px;text-align:center}
+.prof .av{width:84px;height:84px;border-radius:50%;margin:0 auto 10px;background:linear-gradient(135deg,var(--g),#2f4f7a);color:#fff;font-size:30px;font-weight:bold;display:flex;align-items:center;justify-content:center}
+.prof b{font-size:14px}.prof p{color:#888;margin:6px 0 0;line-height:1.5}
+.cat{list-style:none;margin:0;padding:8px 0}
+.cat li a{display:flex;padding:6px 14px;color:#555}.cat li a:hover{color:var(--g)}
+.cat li a span{color:#aaa;margin-left:4px}
+.cat li.sub a{padding-left:28px}.cat li.sub a:before{content:'└ ';color:#ccc}
+.cat li a.on{color:var(--g);font-weight:bold}
+.cal{padding:8px 10px 12px}
+.cal .hd{display:flex;justify-content:space-between;align-items:center;padding:4px 4px 8px;font-weight:bold}
+.cal .hd a{color:#999;padding:0 6px}
+.cal table{width:100%;border-collapse:collapse;text-align:center;font-size:12px}
+.cal th{color:#999;font-weight:normal;padding:3px 0}.cal th:first-child{color:#e5383b}
+.cal td{padding:4px 0;color:#bbb}
+.cal td.has a{color:var(--g);font-weight:bold;display:inline-block;width:22px;border-radius:50%}
+.cal td.sel a{background:var(--g);color:#fff}
+.recent{list-style:none;margin:0;padding:8px 14px}
+.recent li{padding:5px 0;border-bottom:1px dotted #eee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recent li:last-child{border:0}.recent small{color:#aaa;margin-left:4px}
+.list .top{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.list .top b{font-size:14px}.list .top b span{color:var(--g)}
+.list .top a{color:#888}
+.list table{width:100%;border-collapse:collapse}
+.list td{padding:9px 16px;border-bottom:1px solid #f2f2f2}
+.list td.dt{color:#999;text-align:right;white-space:nowrap;width:120px}
+.list tr.on td a{color:var(--g);font-weight:bold}
+.list tr:hover td a{text-decoration:underline}
+.pg{text-align:center;padding:10px}.pg a{display:inline-block;min-width:26px;padding:3px 6px;color:#666}
+.pg a.on{color:var(--g);font-weight:bold;border:1px solid var(--line)}
+.post{padding:28px 30px}
+.post .ct{color:var(--g);font-size:13px}
+.post h2{font-size:24px;margin:8px 0 10px;letter-spacing:-.5px;color:#111;font-weight:normal}
+.post .meta{color:#999;padding-bottom:16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.post .meta .sp{flex:1}
+.post .meta button{border:1px solid var(--line);background:#fff;padding:3px 9px;color:#555}
+.post .body{white-space:pre-wrap;line-height:1.75;font-size:14px;color:#333;padding:18px 0 16px}
+.post .body:empty{display:none}
+#fw{position:relative;overflow:hidden;border:1px solid var(--line);height:calc(100vh - 90px);min-height:420px;background:#fff}
+#frame{position:absolute;left:0;top:0;border:0;width:100%;height:100%;transform-origin:0 0}
+.pn{border-top:1px solid var(--line);margin-top:22px}
+.pn a{display:flex;gap:12px;padding:11px 4px;border-bottom:1px solid #f2f2f2}
+.pn a em{font-style:normal;color:#999;width:54px;flex:none}
+#busy{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:rgba(0,0,0,.75);color:#fff;padding:12px 18px;display:none;z-index:9}
+#full{display:none;position:fixed;inset:0;background:#fff;z-index:5;flex-direction:column}
+#full .bar{height:40px;display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--line)}
+@media (max-width:820px){
+  .wrap{display:block;padding:10px}
+  aside{display:none;width:auto}aside.open{display:block}
+  #menuBtn{display:inline-block}
+  .cover{height:110px;padding-bottom:14px}.cover h1{font-size:22px}
+  .post{padding:18px 14px}.post h2{font-size:19px}
+  .list td.dt{width:auto}
+}
 </style>
 </head>
 <body>
 <div id="login" style="display:none">
-  <h1>데일리 리포트</h1>
+  <div class="logo">데일리 리포트</div>
   <p>텔레그램으로 받은 리포트를 날짜별로 봅니다.</p>
   <form onsubmit="login(event)">
     <input type="password" id="pw" placeholder="비밀번호" autocomplete="current-password" autofocus>
     <label><input type="checkbox" id="keep" checked> 이 기기에서 기억하기</label>
-    <button>열기</button>
+    <button>로그인</button>
     <div id="err"></div>
   </form>
 </div>
 <div id="home" style="display:none">
-  <header><h1>데일리 리포트</h1><span class="sp"></span><button onclick="logout()">잠그기</button></header>
-  <div id="chips"></div>
-  <div id="list"></div>
+  <div class="gnb"><span class="logo">blog</span><span>데일리 리포트</span><span class="sp"></span>
+    <button id="menuBtn" onclick="document.querySelector('aside').classList.toggle('open')">카테고리</button>
+    <button onclick="logout()">잠그기</button></div>
+  <div class="cover"><div class="in"><h1>데일리 리포트</h1><p>시장종합 · 추가상장 · 미국 데일리 — 텔레그램 봇 리포트 보관함</p></div></div>
+  <div class="wrap">
+    <aside>
+      <div class="box prof"><div class="av">R</div><b>리포트 봇</b><p>매일 장 마감 뒤 텔레그램으로<br>보낸 리포트를 모아 둡니다.</p></div>
+      <div class="box"><h3>카테고리</h3><ul class="cat" id="cat"></ul></div>
+      <div class="box"><div class="cal" id="cal"></div></div>
+      <div class="box"><h3>최근 글</h3><ul class="recent" id="recent"></ul></div>
+    </aside>
+    <main>
+      <div class="box list" id="list"></div>
+      <div class="box post" id="post"></div>
+    </main>
+  </div>
 </div>
-<div id="view">
-  <header><button onclick="location.hash=''">← 목록</button><span id="vt"></span><span class="sp"></span>
-    <button id="prev">◀ 이전</button><button id="next">다음 ▶</button><button onclick="toggleCap()">메시지</button><button id="fit" onclick="toggleFit()"></button>
-    <button id="newtab">새 창</button></header>
-  <div id="cap"></div>
-  <div id="fw"><iframe id="frame" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"></iframe></div>
-</div>
+<div id="full"><div class="bar"><button onclick="closeFull()">← 닫기</button><span id="ft"></span></div><div id="fslot" style="flex:1;position:relative"></div></div>
 <div id="busy">여는 중…</div>
 <script>
-// 봇 이름 — tools/site_publish.py 를 부르는 쪽의 bot 값과 맞출 것
-const BOTS={'summary-am':['시장종합 오전','#e3ecff'],'summary-pm':['시장종합 저녁','#d6e4ff'],addl:['추가상장','#ffe9d6'],
-  us:['미국 데일리','#e2f5e9'],quant:['퀀트 Daily','#f1e6ff'],mdaily:['마켓데일리','#fff4c2'],semi:['반도체','#e0f4f7'],
-  trade:['수출입 동향','#f9e1e8'],fg:['공포탐욕','#eceff3']};
-const label=b=>(BOTS[b]||[b])[0],color=b=>(BOTS[b]||[0,'#eceff3'])[1];
-let KEY=null,SITE=null,LIST=[],FILTER='';
-const $=id=>document.getElementById(id);
+// 카테고리 — tools/site_publish.py 를 부르는 쪽의 bot 값과 맞출 것. 시장종합은 오전·저녁을 한 묶음 아래 둔다.
+const BOTS={'summary-am':['시장종합 오전','시장종합'],'summary-pm':['시장종합 저녁','시장종합'],addl:['추가상장 정리'],us:['미국 데일리'],
+  quant:['퀀트 Daily'],mdaily:['마켓데일리'],semi:['반도체'],trade:['수출입 동향'],fg:['공포탐욕']};
+const ORDER=Object.keys(BOTS),label=b=>(BOTS[b]||[b])[0],group=b=>(BOTS[b]||[])[1]||null;
+let KEY=null,SITE=null,POSTS=[],F={c:'',d:''},PAGE=0,CUR=null,CM=null;
+const PER=8,$=id=>document.getElementById(id),WD='일월화수목금토';
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function derive(pw){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
   return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:unb64(SITE.salt),iterations:SITE.iter},base,256);}
@@ -77,54 +135,86 @@ async function decrypt(buf){const u=new Uint8Array(buf);
 async function fetchBin(p){const r=await fetch(p,{cache:'force-cache'});if(!r.ok)throw new Error(p+' '+r.status);return r.arrayBuffer();}
 async function login(e){e.preventDefault();$('err').textContent='확인 중…';
   try{const raw=await derive($('pw').value);KEY=await importKey(raw);await decrypt(await fetchBin('check.bin'));
-    (($('keep').checked)?localStorage:sessionStorage).setItem('rk',b64(raw));$('pw').value='';start();}
+    ($('keep').checked?localStorage:sessionStorage).setItem('rk',b64(raw));$('pw').value='';start();}
   catch(x){KEY=null;$('err').textContent='비밀번호가 맞지 않습니다.';}}
-function logout(){localStorage.removeItem('rk');sessionStorage.removeItem('rk');KEY=null;location.hash='';show('login');}
-function show(w){$('login').style.display=w==='login'?'':'none';$('home').style.display=w==='home'?'':'none';
-  $('view').style.display=w==='view'?'flex':'none';}
-const WD='일월화수목금토';
-function render(){const bots=[...new Set(LIST.flatMap(d=>d.items.map(i=>i.b)))].sort((a,b)=>Object.keys(BOTS).indexOf(a)-Object.keys(BOTS).indexOf(b));
-  $('chips').innerHTML=['',...bots].map(b=>`<button class="${b===FILTER?'on':''}" data-b="${b}">${b?label(b):'전체'}</button>`).join('');
-  $('chips').querySelectorAll('button').forEach(x=>x.onclick=()=>{FILTER=x.dataset.b;render();});
-  let h='',mon='';
-  for(const d of LIST){const its=d.items.filter(i=>!FILTER||i.b===FILTER);if(!its.length)continue;
-    const m=d.d.slice(0,7);if(m!==mon){mon=m;h+=`<div class="month">${m.replace('-','년 ')}월</div>`;}
-    const wd=WD[new Date(d.d+'T00:00:00').getDay()];
-    h+=`<div class="day"><div class="d">${d.d.slice(5).replace('-','/')}<small>${wd}요일</small></div><div class="rs">`+
-      its.map(i=>`<button class="r" style="background:${color(i.b)}" onclick="location.hash='${i.f}'">${label(i.b)}<small>${i.t.slice(0,2)}:${i.t.slice(2)}</small></button>`).join('')+'</div></div>';}
-  $('list').innerHTML=h||'<p style="color:#888">아직 올라온 리포트가 없습니다.</p>';}
-let curUrl=null;
-async function open_(f){const all=LIST.flatMap(d=>d.items),k=all.findIndex(i=>i.f===f),it=all[k];
-  if(!it){location.hash='';return;}
-  show('view');fit();$('vt').textContent=`${it.f.slice(2,12).replace(/\//g,'-')} · ${label(it.b)} ${it.t.slice(0,2)}:${it.t.slice(2)}`;
-  // 같은 봇의 앞뒤 날짜(목록은 최신순)
-  const same=all.filter(i=>i.b===it.b),j=same.indexOf(it);
-  $('prev').disabled=j>=same.length-1;$('next').disabled=j<=0;
-  $('prev').onclick=()=>{location.hash=same[j+1].f};$('next').onclick=()=>{location.hash=same[j-1].f};
-  $('busy').style.display='block';$('cap').style.display='none';$('cap').textContent='';
-  try{const [html,cap]=await Promise.all([fetchBin(f+'.bin').then(decrypt),fetchBin(f+'.cap').then(decrypt).catch(()=>'')]);
-    $('cap').textContent=cap||'(메시지 없음)';
-    if(curUrl)URL.revokeObjectURL(curUrl);curUrl=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
-    $('frame').src=curUrl;$('newtab').onclick=()=>window.open(curUrl,'_blank');}
-  catch(x){$('frame').src='about:blank';alert('열지 못했습니다: '+x.message);}
-  finally{$('busy').style.display='none';}}
-// 좁은 화면(휴대폰): 리포트가 PC 용이라 기본은 PC 폭(1000px)으로 그려 화면에 맞게 줄인다(텔레그램에서 열 때처럼). 버튼으로 바꿈.
+function logout(){localStorage.removeItem('rk');sessionStorage.removeItem('rk');KEY=null;location.hash='';$('home').style.display='none';$('login').style.display='';}
+const ymd=d=>`${d.slice(0,4)}. ${+d.slice(5,7)}. ${+d.slice(8,10)}.`;
+const wd=d=>WD[new Date(d+'T00:00:00').getDay()];
+const title=p=>`[${label(p.b)}] ${+p.d.slice(5,7)}월 ${+p.d.slice(8,10)}일 (${wd(p.d)})`;
+const hm=t=>t.slice(0,2)+':'+t.slice(2);
+function filtered(){return POSTS.filter(p=>(!F.c||p.b===F.c||group(p.b)===F.c)&&(!F.d||p.d===F.d));}
+function go(h){location.hash=h;}
+function renderCat(){const cnt={};POSTS.forEach(p=>{cnt[p.b]=(cnt[p.b]||0)+1;const g=group(p.b);if(g)cnt['g:'+g]=(cnt['g:'+g]||0)+1;});
+  const bots=ORDER.filter(b=>cnt[b]).concat(Object.keys(cnt).filter(b=>!b.startsWith('g:')&&!ORDER.includes(b)));
+  let h=`<li><a class="${!F.c?'on':''}" onclick="setCat('')">전체보기<span>(${POSTS.length})</span></a></li>`,seen=new Set();
+  for(const b of bots){const g=group(b);
+    if(g&&!seen.has(g)){seen.add(g);h+=`<li><a class="${F.c===g?'on':''}" onclick="setCat('${g}')">${g}<span>(${cnt['g:'+g]})</span></a></li>`;}
+    h+=`<li class="${g?'sub':''}"><a class="${F.c===b?'on':''}" onclick="setCat('${b}')">${g?label(b).replace(g+' ',''):label(b)}<span>(${cnt[b]})</span></a></li>`;}
+  $('cat').innerHTML=h;}
+function setCat(c){F.c=c;F.d='';PAGE=0;document.querySelector('aside').classList.remove('open');const l=filtered();
+  renderAll();if(l.length)go(l[0].f);}
+function renderCal(){if(!CM)CM=(CUR||POSTS[0]||{d:new Date().toISOString().slice(0,10)}).d.slice(0,7);
+  const [y,m]=CM.split('-').map(Number),first=new Date(y,m-1,1).getDay(),n=new Date(y,m,0).getDate();
+  const has=new Set(POSTS.filter(p=>!F.c||p.b===F.c||group(p.b)===F.c).map(p=>p.d));
+  let h=`<div class="hd"><a onclick="mv(-1)">‹</a><span>${y}. ${m}</span><a onclick="mv(1)">›</a></div><table><tr>`+[...WD].map(x=>`<th>${x}</th>`).join('')+'</tr><tr>';
+  for(let i=0;i<first;i++)h+='<td></td>';
+  for(let d=1;d<=n;d++){const k=`${CM}-${String(d).padStart(2,'0')}`;
+    h+=has.has(k)?`<td class="has ${F.d===k?'sel':''}"><a onclick="setDay('${k}')">${d}</a></td>`:`<td>${d}</td>`;
+    if((first+d)%7===0&&d<n)h+='</tr><tr>';}
+  $('cal').innerHTML=h+'</tr></table>';}
+function mv(k){let [y,m]=CM.split('-').map(Number);m+=k;if(m<1){m=12;y--;}if(m>12){m=1;y++;}CM=`${y}-${String(m).padStart(2,'0')}`;renderCal();}
+function setDay(d){F.d=F.d===d?'':d;PAGE=0;const l=filtered();renderAll();if(l.length)go(l[0].f);}
+function renderRecent(){$('recent').innerHTML=POSTS.slice(0,6).map(p=>`<li><a onclick="go('${p.f}')">${label(p.b)}</a><small>${p.d.slice(5).replace('-','.')}</small></li>`).join('');}
+function renderList(){const l=filtered(),pages=Math.max(1,Math.ceil(l.length/PER));if(PAGE>=pages)PAGE=pages-1;
+  const name=F.d?`${ymd(F.d)} 글`:(F.c?(BOTS[F.c]?label(F.c):F.c):'전체글');
+  let h=`<div class="top"><b>${name} <span>${l.length}</span>개의 글</b>${F.d||F.c?`<a onclick="setCat('')">전체보기</a>`:''}</div><table>`;
+  h+=l.slice(PAGE*PER,PAGE*PER+PER).map(p=>`<tr class="${CUR&&CUR.f===p.f?'on':''}"><td><a onclick="go('${p.f}')">${title(p)}</a></td><td class="dt">${ymd(p.d)} ${hm(p.t)}</td></tr>`).join('');
+  h+='</table>';
+  if(pages>1){const s=Math.floor(PAGE/10)*10;h+='<div class="pg">'+(s>0?`<a onclick="pg(${s-1})">‹ 이전</a>`:'');
+    for(let i=s;i<Math.min(pages,s+10);i++)h+=`<a class="${i===PAGE?'on':''}" onclick="pg(${i})">${i+1}</a>`;
+    h+=(s+10<pages?`<a onclick="pg(${s+10})">다음 ›</a>`:'')+'</div>';}
+  $('list').innerHTML=h;}
+function pg(i){PAGE=i;renderList();}
+function renderAll(){renderCat();renderCal();renderRecent();renderList();}
+// 휴대폰: 리포트가 PC 용이라 기본은 PC 폭(1000px)으로 그려 화면에 맞게 줄인다(텔레그램에서 열 때처럼).
 const PCW=1000;let PC=localStorage.getItem('fit')!=='mobile';
-function fit(){const fr=$('frame'),w=$('fw').clientWidth,h=$('fw').clientHeight,small=w<PCW;
-  $('fit').style.display=small?'':'none';$('fit').textContent=PC?'모바일 화면':'PC 화면';
+function fit(){const fr=$('frame');if(!fr)return;const box=fr.parentElement,w=box.clientWidth,h=box.clientHeight,small=w<PCW;
+  const b=$('fitb');if(b){b.style.display=small?'':'none';b.textContent=PC?'모바일 화면':'PC 화면';}
   if(small&&PC){const k=w/PCW;fr.style.width=PCW+'px';fr.style.height=(h/k)+'px';fr.style.transform=`scale(${k})`;}
   else{fr.style.width='100%';fr.style.height='100%';fr.style.transform='';}}
 function toggleFit(){PC=!PC;localStorage.setItem('fit',PC?'pc':'mobile');fit();}
-window.addEventListener('resize',()=>{if($('view').style.display==='flex')fit();});
-function toggleCap(){const c=$('cap');c.style.display=c.style.display==='block'?'none':'block';fit();}
-async function route(){if(!KEY)return;const h=decodeURIComponent(location.hash.slice(1));
-  if(h.startsWith('r/'))open_(h);else{show('home');$('frame').src='about:blank';}}
-window.addEventListener('hashchange',route);
-async function start(){const r=await fetch('list.json',{cache:'no-store'});LIST=r.ok?await r.json():[];render();route();}
+window.addEventListener('resize',fit);
+function openFull(){$('fslot').appendChild($('frame'));$('full').style.display='flex';$('ft').textContent=title(CUR);fit();}
+function closeFull(){$('fw').appendChild($('frame'));$('full').style.display='none';fit();}
+let curUrl=null;
+async function openPost(f){const k=POSTS.findIndex(p=>p.f===f),p=POSTS[k];if(!p){CUR=null;renderList();$('post').innerHTML='';return;}
+  CUR=p;CM=p.d.slice(0,7);const l=filtered(),i=l.indexOf(p);if(i>=0)PAGE=Math.floor(i/PER);renderAll();
+  const same=POSTS.filter(x=>x.b===p.b),j=same.indexOf(p),prev=same[j+1],next=same[j-1];
+  $('post').innerHTML=`<div class="ct">${group(p.b)?group(p.b)+' › ':''}${label(p.b)}</div><h2>${title(p)}</h2>
+   <div class="meta"><span>리포트 봇</span><span>${ymd(p.d)} ${hm(p.t)}</span><span class="sp"></span>
+   <button id="fitb" onclick="toggleFit()"></button><button onclick="openFull()">전체 화면</button><button id="nt">새 창</button></div>
+   <div class="body" id="cap"></div>
+   <div id="fw"><iframe id="frame" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"></iframe></div>
+   <div class="pn">${next?`<a onclick="go('${next.f}')"><em>다음글</em>${title(next)}</a>`:''}${prev?`<a onclick="go('${prev.f}')"><em>이전글</em>${title(prev)}</a>`:''}</div>`;
+  fit();$('busy').style.display='block';
+  try{const [html,cap]=await Promise.all([fetchBin(f+'.bin').then(decrypt),fetchBin(f+'.cap').then(decrypt).catch(()=>'')]);
+    if(CUR!==p)return;
+    $('cap').textContent=cap.startsWith('(지난 자료')?'':cap;
+    if(curUrl)URL.revokeObjectURL(curUrl);curUrl=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+    $('frame').src=curUrl;$('nt').onclick=()=>window.open(curUrl,'_blank');}
+  catch(x){$('cap').textContent='리포트를 열지 못했습니다: '+x.message;}
+  finally{$('busy').style.display='none';}}
+function route(){if(!KEY)return;const h=decodeURIComponent(location.hash.slice(1));
+  if($('full').style.display==='flex')closeFull();
+  if(h.startsWith('r/'))openPost(h);else if(POSTS.length)go(filtered()[0]?filtered()[0].f:POSTS[0].f);else renderAll();}
+window.addEventListener('hashchange',()=>{const had=CUR;route();if(had&&innerWidth<=820)$('post').scrollIntoView();});   // 휴대폰: 글을 눌렀을 때만 본문으로
+async function start(){$('login').style.display='none';$('home').style.display='';
+  const r=await fetch('list.json',{cache:'no-store'}),L=r.ok?await r.json():[];
+  POSTS=L.flatMap(d=>d.items.map(i=>({...i,d:d.d})));route();}
 (async()=>{SITE=await (await fetch('site.json',{cache:'no-store'})).json();
   const s=localStorage.getItem('rk')||sessionStorage.getItem('rk');
   if(s){try{KEY=await importKey(unb64(s));await decrypt(await fetchBin('check.bin'));return start();}catch(x){KEY=null;}}
-  show('login');})();
+  $('login').style.display='';})();
 </script>
 </body>
 </html>
