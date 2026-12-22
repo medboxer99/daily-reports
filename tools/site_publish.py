@@ -9,13 +9,16 @@
   사이트(index.html)가 같은 SALT·ITER 로 브라우저에서 푼다 — 셋 중 하나를 바꾸면 index.html·site.json 도 같이.
 - 올리기: 저장소를 파일 없이 얕게 받아(--filter=blob:none --sparse) 새 파일 두 개만 커밋·푸시.
   인증 = SITE_DEPLOY_KEY(GitHub Actions, 쓰기 deploy key) 또는 PC 의 gh 로그인 토큰.
-- 위치: r/YYYY/MM/DD/<bot>-<HHMM>.bin (리포트) + .cap (텔레그램 캡션, 같은 방식으로 암호화). 날짜·시각 = 보낸 때(KST).
+- 위치: r/<기준일 YYYY/MM/DD>/<bot>-<보낸 때 YYYYMMDDHHMM>.bin (리포트) + .cap (텔레그램 캡션, 같은 방식으로 암호화).
+  기준일 = asof 인자, 없으면 파일 이름의 날짜(시장종합_20261221 · 미국데일리_261218 · 추가상장_260621-261221 의 끝 날짜),
+  그것도 없거나 이상하면 보낸 날(2026-12-22 사용자 요청: 글 날짜 = 리포트 기준일).
 """
 from __future__ import annotations
 
 import gzip
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -73,7 +76,21 @@ def _remote(tmp: str) -> tuple[str, dict]:
     return f"https://x-access-token:{tok}@github.com/{REPO}.git", env
 
 
-def _publish(path: str, bot: str, caption: str, when: datetime | None) -> str:
+def base_date(path: str, when: datetime) -> datetime:
+    """파일 이름에서 리포트 기준일을 찾는다. 보낸 날 기준 10일 전 ~ 다음 날 사이만 믿는다."""
+    name = os.path.basename(path)
+    cands = re.findall(r"(?<!\d)(20\d{6})(?!\d)", name) or ["20" + x for x in re.findall(r"(?<!\d)(\d{6})(?!\d)", name)]
+    for c in reversed(cands):
+        try:
+            d = datetime.strptime(c, "%Y%m%d").replace(tzinfo=KST)
+        except ValueError:
+            continue
+        if timedelta(days=-1) <= when - d <= timedelta(days=10):
+            return d
+    return when
+
+
+def _publish(path: str, bot: str, caption: str, when: datetime | None, asof: datetime | None = None) -> str:
     pw = os.environ.get("SITE_PASSWORD", "").strip()
     if not pw:
         return "SITE_PASSWORD 없음 - 건너뜀"
@@ -81,8 +98,8 @@ def _publish(path: str, bot: str, caption: str, when: datetime | None) -> str:
     with open(path, "rb") as f:
         body = encrypt(gzip.compress(f.read(), 6), pw)
     cap = encrypt(gzip.compress(caption.encode("utf-8")), pw)
-    rel = f"r/{when:%Y/%m/%d}"
-    name = f"{bot}-{when:%H%M}"
+    rel = f"r/{(asof or base_date(path, when)):%Y/%m/%d}"
+    name = f"{bot}-{when:%Y%m%d%H%M}"
     tmp = tempfile.mkdtemp(prefix="site_")
     try:
         url, env = _remote(tmp)
@@ -125,9 +142,10 @@ def _say(log, msg: str) -> None:
             pass
 
 
-def publish(path: str, bot: str, caption: str = "", when: datetime | None = None, log=print) -> bool:
+def publish(path: str, bot: str, caption: str = "", when: datetime | None = None, log=print,
+            asof: datetime | None = None) -> bool:
     try:
-        _say(log, _publish(path, bot, caption, when))
+        _say(log, _publish(path, bot, caption, when, asof))
         return True
     except Exception as exc:                              # noqa: BLE001
         _say(log, f"사이트 올리기 실패(텔레그램은 그대로): {str(exc)[:300]}")

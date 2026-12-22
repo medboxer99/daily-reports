@@ -142,6 +142,8 @@ const ymd=d=>`${d.slice(0,4)}. ${+d.slice(5,7)}. ${+d.slice(8,10)}.`;
 const wd=d=>WD[new Date(d+'T00:00:00').getDay()];
 const title=p=>`[${label(p.b)}] ${+p.d.slice(5,7)}월 ${+p.d.slice(8,10)}일 (${wd(p.d)})`;
 const hm=t=>t.slice(0,2)+':'+t.slice(2);
+// 글 날짜 = 리포트 기준일(폴더), 보낸 시각은 p.w(YYYYMMDDHHMM)
+const sent=p=>{const w=p.w||(p.d.replace(/-/g,'')+p.t);return `${+w.slice(4,6)}/${+w.slice(6,8)} ${w.slice(8,10)}:${w.slice(10,12)}`;};
 function filtered(){return POSTS.filter(p=>(!F.c||p.b===F.c||group(p.b)===F.c)&&(!F.d||p.d===F.d));}
 function go(h){location.hash=h;}
 function renderCat(){const cnt={};POSTS.forEach(p=>{cnt[p.b]=(cnt[p.b]||0)+1;const g=group(p.b);if(g)cnt['g:'+g]=(cnt['g:'+g]||0)+1;});
@@ -168,7 +170,7 @@ function renderRecent(){$('recent').innerHTML=POSTS.slice(0,6).map(p=>`<li><a on
 function renderList(){const l=filtered(),pages=Math.max(1,Math.ceil(l.length/PER));if(PAGE>=pages)PAGE=pages-1;
   const name=F.d?`${ymd(F.d)} 글`:(F.c?(BOTS[F.c]?label(F.c):F.c):'전체글');
   let h=`<div class="top"><b>${name} <span>${l.length}</span>개의 글</b>${F.d||F.c?`<a onclick="setCat('')">전체보기</a>`:''}</div><table>`;
-  h+=l.slice(PAGE*PER,PAGE*PER+PER).map(p=>`<tr class="${CUR&&CUR.f===p.f?'on':''}"><td><a onclick="go('${p.f}')">${title(p)}</a></td><td class="dt">${ymd(p.d)} ${hm(p.t)}</td></tr>`).join('');
+  h+=l.slice(PAGE*PER,PAGE*PER+PER).map(p=>`<tr class="${CUR&&CUR.f===p.f?'on':''}"><td><a onclick="go('${p.f}')">${title(p)}</a></td><td class="dt">${ymd(p.d)}</td></tr>`).join('');
   h+='</table>';
   if(pages>1){const s=Math.floor(PAGE/10)*10;h+='<div class="pg">'+(s>0?`<a onclick="pg(${s-1})">‹ 이전</a>`:'');
     for(let i=s;i<Math.min(pages,s+10);i++)h+=`<a class="${i===PAGE?'on':''}" onclick="pg(${i})">${i+1}</a>`;
@@ -191,7 +193,7 @@ async function openPost(f){const k=POSTS.findIndex(p=>p.f===f),p=POSTS[k];if(!p)
   CUR=p;CM=p.d.slice(0,7);const l=filtered(),i=l.indexOf(p);if(i>=0)PAGE=Math.floor(i/PER);renderAll();
   const same=POSTS.filter(x=>x.b===p.b),j=same.indexOf(p),prev=same[j+1],next=same[j-1];
   $('post').innerHTML=`<div class="ct">${group(p.b)?group(p.b)+' › ':''}${label(p.b)}</div><h2>${title(p)}</h2>
-   <div class="meta"><span>리포트 봇</span><span>${ymd(p.d)} ${hm(p.t)}</span><span class="sp"></span>
+   <div class="meta"><span>기준일 ${ymd(p.d)}</span><span>보낸 시각 ${sent(p)}</span><span class="sp"></span>
    <button id="fitb" onclick="toggleFit()"></button><button onclick="openFull()">전체 화면</button><button id="nt">새 창</button></div>
    <div class="body" id="cap"></div>
    <div id="fw"><iframe id="frame" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"></iframe></div>

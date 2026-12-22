@@ -10,27 +10,28 @@ root, out = sys.argv[1] if len(sys.argv) > 1 else ".", sys.argv[2] if len(sys.ar
 days = defaultdict(list)
 for dp, _, fs in os.walk(os.path.join(root, "r")):
     for f in fs:
-        m = re.fullmatch(r"(.+)-(\d{4})(?:-\d+)?\.bin", f)
+        m = re.fullmatch(r"(.+)-(\d{12}|\d{4})(?:-\d+)?\.bin", f)   # 보낸 때 YYYYMMDDHHMM (옛 이름은 HHMM)
         if not m:
             continue
         rel = os.path.relpath(os.path.join(dp, f), root).replace(os.sep, "/")[:-4]
         y, mo, d = rel.split("/")[1:4]
         size = os.path.getsize(os.path.join(dp, f)) + (os.path.getsize(os.path.join(dp, f[:-4] + ".cap"))
                                                        if os.path.exists(os.path.join(dp, f[:-4] + ".cap")) else 0)
-        days[f"{y}-{mo}-{d}"].append({"b": m.group(1), "t": m.group(2), "f": rel, "s": size})
+        sent = m.group(2) if len(m.group(2)) == 12 else f"{y}{mo}{d}{m.group(2)}"
+        days[f"{y}-{mo}-{d}"].append({"b": m.group(1), "t": sent[-4:], "w": sent, "f": rel, "s": size})
 shutil.rmtree(out, ignore_errors=True)
 os.makedirs(out)
 for f in ("index.html", "site.json", "check.bin", ".nojekyll"):
     shutil.copy(os.path.join(root, f), out)
 total, lst = 0, []
 for d in sorted(days, reverse=True):
-    items = sorted(days[d], key=lambda i: i["t"], reverse=True)
+    items = sorted(days[d], key=lambda i: i["w"], reverse=True)
     s = sum(i["s"] for i in items)
     if total + s > BUDGET:
         print(f"용량 한도로 {d} 이전은 사이트에서 뺌")
         break
     total += s
-    lst.append({"d": d, "items": [{k: i[k] for k in ("b", "t", "f")} for i in items]})
+    lst.append({"d": d, "items": [{k: i[k] for k in ("b", "t", "w", "f")} for i in items]})
     for i in items:
         for ext in (".bin", ".cap"):
             src = os.path.join(root, i["f"] + ext)
