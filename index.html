@@ -121,7 +121,14 @@ main{flex:1;min-width:0}
 <script>
 // 카테고리 — tools/site_publish.py 를 부르는 쪽의 bot 값과 맞출 것. 시장종합은 오전·저녁을 한 묶음 아래 둔다.
 const BOTS={'summary-am':['시장종합 오전','시장종합'],'summary-pm':['시장종합 저녁','시장종합'],addl:['추가상장 정리'],us:['미국 데일리'],
-  quant:['퀀트 Daily'],mdaily:['마켓데일리'],semi:['반도체'],trade:['수출입 동향'],fg:['공포탐욕']};
+  quant:['퀀트 Daily'],mdaily:['마켓데일리'],semi:['반도체'],trade:['수출입 동향'],fg:['공포탐욕'],
+  startale:['스타테일 리서치']};
+// 하루에 여러 건 오는 카테고리 — 글 제목을 암호화된 캡션(.cap) 첫 줄에서 가져온다(list.json 은 공개라 제목을 안 적는다)
+const NAMED=new Set(['startale']),NAMES={};
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function loadNames(l){const t=l.filter(p=>NAMED.has(p.b)&&!(p.f in NAMES));if(!t.length)return;
+  await Promise.all(t.map(async p=>{NAMES[p.f]='';try{NAMES[p.f]=(await decrypt(await fetchBin(p.f+'.cap'))).split('\n')[0].trim();}catch(x){}}));renderList();
+  if(CUR&&NAMES[CUR.f]&&$('pt'))$('pt').textContent=title(CUR);}
 const ORDER=Object.keys(BOTS),label=b=>(BOTS[b]||[b])[0],group=b=>(BOTS[b]||[])[1]||null;
 let KEY=null,SITE=null,POSTS=[],F={c:'',d:''},PAGE=0,CUR=null,CM=null;
 const PER=8,$=id=>document.getElementById(id),WD='일월화수목금토';
@@ -140,7 +147,7 @@ async function login(e){e.preventDefault();$('err').textContent='확인 중…';
 function logout(){localStorage.removeItem('rk');sessionStorage.removeItem('rk');KEY=null;location.hash='';$('home').style.display='none';$('login').style.display='';}
 const ymd=d=>`${d.slice(0,4)}. ${+d.slice(5,7)}. ${+d.slice(8,10)}.`;
 const wd=d=>WD[new Date(d+'T00:00:00').getDay()];
-const title=p=>`[${label(p.b)}] ${+p.d.slice(5,7)}월 ${+p.d.slice(8,10)}일 (${wd(p.d)})`;
+const title=p=>`[${label(p.b)}] ${+p.d.slice(5,7)}월 ${+p.d.slice(8,10)}일 (${wd(p.d)})${NAMES[p.f]?' '+NAMES[p.f]:''}`;
 const hm=t=>t.slice(0,2)+':'+t.slice(2);
 // 글 날짜 = 리포트 기준일(폴더), 보낸 시각은 p.w(YYYYMMDDHHMM)
 const sent=p=>{const w=p.w||(p.d.replace(/-/g,'')+p.t);return `${+w.slice(4,6)}/${+w.slice(6,8)} ${w.slice(8,10)}:${w.slice(10,12)}`;};
@@ -170,12 +177,12 @@ function renderRecent(){$('recent').innerHTML=POSTS.slice(0,6).map(p=>`<li><a on
 function renderList(){const l=filtered(),pages=Math.max(1,Math.ceil(l.length/PER));if(PAGE>=pages)PAGE=pages-1;
   const name=F.d?`${ymd(F.d)} 글`:(F.c?(BOTS[F.c]?label(F.c):F.c):'전체글');
   let h=`<div class="top"><b>${name} <span>${l.length}</span>개의 글</b>${F.d||F.c?`<a onclick="setCat('')">전체보기</a>`:''}</div><table>`;
-  h+=l.slice(PAGE*PER,PAGE*PER+PER).map(p=>`<tr class="${CUR&&CUR.f===p.f?'on':''}"><td><a onclick="go('${p.f}')">${title(p)}</a></td><td class="dt">${ymd(p.d)}</td></tr>`).join('');
+  h+=l.slice(PAGE*PER,PAGE*PER+PER).map(p=>`<tr class="${CUR&&CUR.f===p.f?'on':''}"><td><a onclick="go('${p.f}')">${esc(title(p))}</a></td><td class="dt">${ymd(p.d)}</td></tr>`).join('');
   h+='</table>';
   if(pages>1){const s=Math.floor(PAGE/10)*10;h+='<div class="pg">'+(s>0?`<a onclick="pg(${s-1})">‹ 이전</a>`:'');
     for(let i=s;i<Math.min(pages,s+10);i++)h+=`<a class="${i===PAGE?'on':''}" onclick="pg(${i})">${i+1}</a>`;
     h+=(s+10<pages?`<a onclick="pg(${s+10})">다음 ›</a>`:'')+'</div>';}
-  $('list').innerHTML=h;}
+  $('list').innerHTML=h;loadNames(l.slice(PAGE*PER,PAGE*PER+PER));}
 function pg(i){PAGE=i;renderList();}
 function renderAll(){renderCat();renderCal();renderRecent();renderList();}
 // 휴대폰: 리포트가 PC 용이라 기본은 PC 폭(1000px)으로 그려 화면에 맞게 줄인다(텔레그램에서 열 때처럼).
@@ -192,12 +199,12 @@ let curUrl=null;
 async function openPost(f){const k=POSTS.findIndex(p=>p.f===f),p=POSTS[k];if(!p){CUR=null;renderList();$('post').innerHTML='';return;}
   CUR=p;CM=p.d.slice(0,7);const l=filtered(),i=l.indexOf(p);if(i>=0)PAGE=Math.floor(i/PER);renderAll();
   const same=POSTS.filter(x=>x.b===p.b),j=same.indexOf(p),prev=same[j+1],next=same[j-1];
-  $('post').innerHTML=`<div class="ct">${group(p.b)?group(p.b)+' › ':''}${label(p.b)}</div><h2>${title(p)}</h2>
+  $('post').innerHTML=`<div class="ct">${group(p.b)?group(p.b)+' › ':''}${label(p.b)}</div><h2 id="pt">${esc(title(p))}</h2>
    <div class="meta"><span>기준일 ${ymd(p.d)}</span><span>보낸 시각 ${sent(p)}</span><span class="sp"></span>
    <button id="fitb" onclick="toggleFit()"></button><button onclick="openFull()">전체 화면</button><button id="nt">새 창</button></div>
    <div class="body" id="cap"></div>
    <div id="fw"><iframe id="frame" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"></iframe></div>
-   <div class="pn">${next?`<a onclick="go('${next.f}')"><em>다음글</em>${title(next)}</a>`:''}${prev?`<a onclick="go('${prev.f}')"><em>이전글</em>${title(prev)}</a>`:''}</div>`;
+   <div class="pn">${next?`<a onclick="go('${next.f}')"><em>다음글</em>${esc(title(next))}</a>`:''}${prev?`<a onclick="go('${prev.f}')"><em>이전글</em>${esc(title(prev))}</a>`:''}</div>`;
   fit();$('busy').style.display='block';
   try{const [html,cap]=await Promise.all([fetchBin(f+'.bin').then(decrypt),fetchBin(f+'.cap').then(decrypt).catch(()=>'')]);
     if(CUR!==p)return;
