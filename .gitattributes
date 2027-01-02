@@ -1,0 +1,3 @@
+*.bin binary
+*.cap binary
+* text=auto eol=lf
